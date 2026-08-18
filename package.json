@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "CHOKIDAR_USEPOLLING=1 nitro dev",
     "build": "nitro build",
-    "preview": "nitro preview",
+    "preview": "bun run build && wrangler dev --config .output/server/wrangler.json",
+    "deploy": "bun run build && wrangler deploy --config .output/server/wrangler.json",
     "test": "bun test",
     "test:smoke": "bun scripts/smoke-test.ts",
     "typecheck": "tsc --noEmit"
@@ -17,7 +18,8 @@
   "devDependencies": {
     "@types/bun": "^1.3.14",
     "@types/node": "^24.10.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.0.0"
   },
   "engines": {
     "node": ">=20"

@@ -157,20 +157,27 @@ function nextDate(dateKey: string): string {
   return date.toISOString().slice(0, 10).replaceAll("-", "");
 }
 
-function claimReminder(event: CalendarEvent, stamp: string): string[] | null {
-  const gameDate = eventDateKey(event);
-  if (!gameDate) return null;
-  const claimDate = previousMonday(gameDate);
-  const opponent = event.summary.replace(/^.*?\s(?:vs|at)\s/i, "");
-  const uidBase = event.uid || `${gameDate}-${opponent}`;
+function claimReminder(events: CalendarEvent[], claimDate: string, stamp: string): string[] {
+  const games = events.flatMap((event) => {
+    const gameDate = eventDateKey(event);
+    if (!gameDate) return [];
+    return [{
+      date: `${gameDate.slice(0, 4)}-${gameDate.slice(4, 6)}-${gameDate.slice(6, 8)}`,
+      opponent: event.summary.replace(/^.*?\s(?:vs|at)\s/i, ""),
+    }];
+  });
+  const summary = games.length === 1
+    ? `Claim AreaRED ticket: ${games[0].opponent}`
+    : `Claim AreaRED tickets (${games.length} events)`;
+  const gameList = games.map((game) => `${game.date} — ${game.opponent}`).join("\n");
 
   return [
-    `UID:${escapeIcsText(`claim-${uidBase}`)}`,
+    `UID:claim-${claimDate}@uw-areared-calendar`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${claimDate}`,
     `DTEND;VALUE=DATE:${nextDate(claimDate)}`,
-    `SUMMARY:${escapeIcsText(`Claim AreaRED ticket: ${opponent}`)}`,
-    `DESCRIPTION:${escapeIcsText(`AreaRED Card ticket claims open the Monday before the event, subject to availability. Claim at ${CLAIM_URL}`)}`,
+    `SUMMARY:${escapeIcsText(summary)}`,
+    `DESCRIPTION:${escapeIcsText(`AreaRED Card ticket claims for this week's events, subject to availability:\n${gameList}\n\nClaim at ${CLAIM_URL}`)}`,
     `URL:${CLAIM_URL}`,
     "CATEGORIES:AreaRED,Ticket Claim",
     "TRANSP:TRANSPARENT",
@@ -224,9 +231,17 @@ export function buildCalendar(
 
   const blocks = events.map((event) => serializeEvent(event.lines));
   if (options.reminders) {
+    const eventsByClaimDate = new Map<string, CalendarEvent[]>();
     for (const event of events) {
-      const reminder = claimReminder(event, stamp);
-      if (reminder) blocks.push(serializeEvent(reminder));
+      const gameDate = eventDateKey(event);
+      if (!gameDate) continue;
+      const claimDate = previousMonday(gameDate);
+      const group = eventsByClaimDate.get(claimDate) ?? [];
+      group.push(event);
+      eventsByClaimDate.set(claimDate, group);
+    }
+    for (const [claimDate, groupedEvents] of eventsByClaimDate) {
+      blocks.push(serializeEvent(claimReminder(groupedEvents, claimDate, stamp)));
     }
   }
 

@@ -51,14 +51,25 @@ console.log(`✓ calendar (${games} eligible games)`);
 const remindersResponse = await get("/calendar.ics?reminders=1");
 const remindersCalendar = await remindersResponse.text();
 const gamesAndReminders = eventCount(remindersCalendar);
-assert(
-  gamesAndReminders === games * 2,
-  `reminder feed has ${gamesAndReminders} events; expected ${games * 2}`,
+const unfoldedReminders = unfoldIcs(remindersCalendar);
+const reminderBlocks = unfoldedReminders
+  .match(/BEGIN:VEVENT\r?\n[\s\S]*?\r?\nEND:VEVENT/g)
+  ?.filter((block) => /SUMMARY:Claim AreaRED tickets?(?::| \()/.test(block)) ?? [];
+const reminderDates = reminderBlocks.map((block) =>
+  block.match(/DTSTART;VALUE=DATE:(\d{8})/)?.[1],
 );
 assert(
-  unfoldIcs(remindersCalendar).includes("SUMMARY:Claim AreaRED ticket:"),
+  gamesAndReminders === games + reminderBlocks.length,
+  "reminder feed event count is inconsistent",
+);
+assert(
+  reminderBlocks.length > 0,
   "reminder feed contains no claim reminders",
 );
-console.log(`✓ claim reminders (${games} reminders)`);
+assert(
+  reminderDates.every(Boolean) && new Set(reminderDates).size === reminderDates.length,
+  "reminder feed contains multiple claim reminders on the same Monday",
+);
+console.log(`✓ claim reminders (${reminderBlocks.length} unique Mondays)`);
 
 console.log("All smoke checks passed.");

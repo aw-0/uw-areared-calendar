@@ -14,14 +14,14 @@ Away, neutral-site, exhibition, and recognizable postseason events are excluded.
 
 ## Calendar URLs
 
-After deployment, subscribe to one of these URLs:
+Subscribe to one of these production URLs:
 
 ```text
-https://YOUR-DOMAIN.vercel.app/calendar.ics
-https://YOUR-DOMAIN.vercel.app/calendar.ics?reminders=1
+https://areared.andreww.co/calendar.ics
+https://areared.andreww.co/calendar.ics?reminders=1
 ```
 
-The second version adds an all-day reminder on the Monday before every game with a link to claim the ticket. Ticket availability is not guaranteed.
+The second version adds one all-day reminder per Monday with a link to claim tickets. When several games share a claim Monday, they are listed together in that single reminder. Ticket availability is not guaranteed.
 
 Do not download and import the file if you want updates. Add the URL using your calendar application's **Subscribe from URL** feature.
 
@@ -52,19 +52,27 @@ Smoke-test a running local server or deployed URL with:
 
 ```sh
 bun run test:smoke
-bun run test:smoke https://YOUR-DOMAIN.vercel.app
+bun run test:smoke https://areared.andreww.co
 ```
 
-## Deploy to Vercel
+## Deploy to Cloudflare Workers
 
-Vercel detects Nitro automatically and selects its Nitro deployment preset; no custom adapter is needed.
+Log in to Cloudflare once, then deploy the Worker:
 
 ```sh
-vercel
-vercel --prod
+bunx wrangler login
+bun run deploy
 ```
 
-Alternatively, push this directory to GitHub/GitLab/Bitbucket and import the repository in Vercel.
+The production calendar is served from `areared.andreww.co`. A deployment also prints its underlying `workers.dev` URL.
+
+To run the production Worker locally before deploying:
+
+```sh
+bun run preview
+```
+
+For Cloudflare Workers Builds, connect the repository and use `bun run deploy` as the deploy command.
 
 ## Filtering notes
 
@@ -74,4 +82,4 @@ UW's individual sport feeds do not expose an AreaRED eligibility flag. This serv
 2. An event in the current academic year (July 1 onward).
 3. No exhibition, scrimmage, alumni, conference-tournament, or NCAA-tournament marker.
 
-The implementation deliberately returns an error if any UW source feed is unavailable, rather than silently publishing an incomplete calendar. Vercel caches successful responses for two hours and may serve a stale successful response for up to one day during a temporary upstream outage.
+The implementation deliberately returns an error if any UW source feed is unavailable, rather than silently publishing an incomplete calendar. Cloudflare Workers caching is enabled; successful calendar responses are cached for two hours and may be served stale for up to one day during a temporary upstream outage.
