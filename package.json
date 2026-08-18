@@ -8,6 +8,7 @@
     "build": "nitro build",
     "preview": "nitro preview",
     "test": "bun test",
+    "test:smoke": "bun scripts/smoke-test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -8,5 +8,5 @@
     "noEmit": true,
     "types": ["node", "bun"]
   },
-  "include": ["nitro.config.ts", "server/**/*.ts", "test/**/*.ts"]
+  "include": ["nitro.config.ts", "server/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
 }

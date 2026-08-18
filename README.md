@@ -48,6 +48,13 @@ bun test
 bun run typecheck
 ```
 
+Smoke-test a running local server or deployed URL with:
+
+```sh
+bun run test:smoke
+bun run test:smoke https://YOUR-DOMAIN.vercel.app
+```
+
 ## Deploy to Vercel
 
 Vercel detects Nitro automatically and selects its Nitro deployment preset; no custom adapter is needed.
